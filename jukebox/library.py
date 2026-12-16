@@ -16,7 +16,7 @@ VOICE_LINES = {
         "Parent mode keys. "
         "Up and down arrows change the volume. "
         "O switches the speaker. "
-        "B reconnects the Bluetooth speaker. "
+        "B turns Bluetooth on or off. "
         "I says the network address. "
         "Press S twice to shut down. "
         "Press R twice to restart. "
@@ -30,7 +30,8 @@ VOICE_LINES = {
     "out_hdmi": "HDMI.",
     "out_default": "Default speaker.",
     "no_speakers": "No other speakers found.",
-    "bt_connecting": "Connecting the Bluetooth speaker.",
+    "bt_on": "Bluetooth on. Connecting the speaker.",
+    "bt_off": "Bluetooth off. The speaker is free for other devices.",
     "ip": "Network address.",
     "no_network": "No network connection.",
     "dot": "dot",

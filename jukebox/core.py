@@ -2,7 +2,7 @@
 
 No I/O happens here. Everything the outside world does is injected:
   audio    - play(path) -> token, stop(fade), set_paused(bool), set_volume(percent)
-  outputs  - available() -> [kind], current() -> kind|None, prefer(kind), reconnect_bluetooth()
+  outputs  - available() -> [kind], current() -> kind|None, prefer(kind), set_bluetooth(bool)
   system   - shutdown(), reboot(), quit(), ip_address() -> str|None
   store    - load() -> dict, save(dict)
   library  - song(key), intro(key), system(name) -> path|None
@@ -81,12 +81,15 @@ class Jukebox:
         self.volume = level if isinstance(level, int) and VOLUME_MIN <= level <= VOLUME_MAX else settings.default_level
         out = state.get("output")
         self.preferred_output = out if isinstance(out, str) else None
+        bt = state.get("bluetooth", True)
+        self.bluetooth_on = bt if isinstance(bt, bool) else True
         self.dirty = False
 
     # ------------------------------------------------------------------ lifecycle
 
     def start(self, now: float) -> None:
         self.audio.set_volume(self.volume_percent())
+        self.outputs.set_bluetooth(self.bluetooth_on)
         if self.preferred_output:
             self.outputs.prefer(self.preferred_output)
         self._start_sequence("speech", [self.lib.system("chime")], 0.0, now)
@@ -285,8 +288,10 @@ class Jukebox:
             self.dirty = True
             self._speak(now, f"out_{nxt}")
         elif key == "b":
-            self.outputs.reconnect_bluetooth()
-            self._speak(now, "bt_connecting")
+            self.bluetooth_on = not self.bluetooth_on
+            self.outputs.set_bluetooth(self.bluetooth_on)
+            self.dirty = True
+            self._speak(now, "bt_on" if self.bluetooth_on else "bt_off")
         elif key == "i":
             ip = self.system.ip_address()
             if not ip:
@@ -299,7 +304,11 @@ class Jukebox:
         if not self.dirty:
             return
         try:
-            self.store.save({"volume_level": self.volume, "output": self.preferred_output})
+            self.store.save({
+                "volume_level": self.volume,
+                "output": self.preferred_output,
+                "bluetooth": self.bluetooth_on,
+            })
             self.dirty = False
         except Exception:
             log.exception("could not save state")

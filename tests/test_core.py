@@ -50,7 +50,7 @@ class FakeOutputs:
         self.kinds = ["usb", "jack"]
         self.cur = "usb"
         self.preferred = None
-        self.bt = 0
+        self.bt = []
 
     def available(self):
         return self.kinds
@@ -62,8 +62,8 @@ class FakeOutputs:
         self.preferred = kind
         self.cur = kind
 
-    def reconnect_bluetooth(self):
-        self.bt += 1
+    def set_bluetooth(self, enabled):
+        self.bt.append(enabled)
 
 
 class FakeSystem:
@@ -409,6 +409,27 @@ class ParentModeTests(unittest.TestCase):
         self.assertEqual(h.outputs.preferred, "jack")
         h.press("esc", 0.2)
         self.assertEqual(store.saves[-1]["output"], "jack")
+
+    def test_bluetooth_toggle_persists(self):
+        store = FakeStore()
+        h = Harness(store=store)
+        self.assertEqual(h.outputs.bt, [True])  # on by default at startup
+        h.hold_combo()
+        h.press("b", 0.2)
+        self.assertEqual(h.last, "sys:bt_off")
+        self.assertEqual(h.outputs.bt[-1], False)
+        h.press("esc", 0.2)
+        self.assertIs(store.saves[-1]["bluetooth"], False)
+        h2 = Harness(store=store)
+        self.assertEqual(h2.outputs.bt, [False])  # stays off after a restart
+        h2.hold_combo()
+        h2.press("b", 0.2)
+        self.assertEqual(h2.last, "sys:bt_on")
+        self.assertEqual(h2.outputs.bt[-1], True)
+
+    def test_bad_saved_bluetooth_means_on(self):
+        h = Harness(store=FakeStore({"bluetooth": "nope"}))
+        self.assertEqual(h.outputs.bt, [True])
 
     def test_timeout_returns_to_kid_mode(self):
         h = Harness()

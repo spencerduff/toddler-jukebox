@@ -83,9 +83,9 @@ def main(argv=None) -> int:
     player.start()
 
     jb = Jukebox(s, lib, player, outputs, system, store)
+    jb.start(time.monotonic())  # tells outputs the saved Bluetooth on/off before it first polls
     if args.pi:
         outputs.start()
-    jb.start(time.monotonic())
     keyboard.start()
     sd_notify("READY=1")
     log.info("jukebox ready (volume level %d)", jb.volume)

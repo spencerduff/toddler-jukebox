@@ -29,7 +29,7 @@ Protection against key mashing:
 | H | Says these options out loud |
 | ↑ / ↓ | Volume 1–10, spoken. The setting is kept through restarts and power loss. |
 | O | Switch speaker (Bluetooth, USB, headphone jack). The choice is remembered. |
-| B | Reconnect the Bluetooth speaker |
+| B | Bluetooth on/off. Off disconnects the speaker and stops the jukebox from reconnecting, so you can use it with something else. The choice is remembered. |
 | I | Says the Pi's network address, for SSH |
 | S S | Safe shutdown |
 | R R | Restart |
@@ -106,7 +106,7 @@ ssh -t you@jukebox.local sudo jukebox-bt-pair
 .\deploy.ps1 -Protect                # protection back ON
 ```
 
-Speaker priority is **Bluetooth, then USB, then headphone jack**. You can change the order in `config.toml` under `[audio] output_priority`. If the Bluetooth speaker is off, sound uses the next speaker in the list. The jukebox retries the Bluetooth speaker every 20 s. Press O in parent mode to pick a specific speaker.
+Speaker priority is **Bluetooth, then USB, then headphone jack**. You can change the order in `config.toml` under `[audio] output_priority`. If the Bluetooth speaker is off, sound uses the next speaker in the list. The jukebox retries the Bluetooth speaker every 20 s. To use the speaker with another device, press B in parent mode to turn the jukebox's Bluetooth off (it then plays through the next speaker in the list), and B again to take the speaker back. Press O in parent mode to pick a specific speaker.
 
 ## How it survives a toddler
 

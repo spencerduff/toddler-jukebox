@@ -19,7 +19,7 @@ log = logging.getLogger("jukebox.input")
 HELP = (
     "Simulator keys: A-Z/0-9 songs, Space pause, Enter shuffle, "
     "` (backtick) or F12 = hold parent combo, ~ = palm smash, Ctrl+C quit.\n"
-    "Parent mode: Up/Down volume, H help, O speaker, B bluetooth, I address, "
+    "Parent mode: Up/Down volume, H help, O speaker, B bluetooth on/off, I address, "
     "S S shutdown, R R reboot, Q Q quit, Esc back."
 )
 

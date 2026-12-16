@@ -5,6 +5,11 @@ the speaker to use (parent's choice if it's connected, otherwise the first
 available in output_priority), makes it the default sink, and keeps trying to
 reconnect paired Bluetooth speakers in the background.
 
+Bluetooth can be switched off (parent mode, B). Then the speaker is
+disconnected, the Pi's Bluetooth radio is powered off so the speaker can't
+connect back on its own, and no reconnects are attempted, which leaves the
+speaker free for phones and TVs.
+
 NullOutputs (PC simulator): a single "default" speaker.
 """
 
@@ -58,8 +63,8 @@ class NullOutputs:
     def prefer(self, kind: str) -> None:
         pass
 
-    def reconnect_bluetooth(self) -> None:
-        log.info("(sim) would reconnect bluetooth")
+    def set_bluetooth(self, enabled: bool) -> None:
+        log.info("(sim) bluetooth %s", "on" if enabled else "off")
 
 
 class PipeWireOutputs(threading.Thread):
@@ -75,7 +80,8 @@ class PipeWireOutputs(threading.Thread):
         self._current_sink: str | None = None
         self._preferred: str | None = None
         self._bt_next_try = 0.0
-        self._bt_now = False
+        self._bt_enabled = True
+        self._bt_applied: bool | None = None  # radio state last set by us
 
     # -------------------------------------------------------- API (main thread)
 
@@ -92,9 +98,11 @@ class PipeWireOutputs(threading.Thread):
             self._preferred = kind
         self._wake.set()
 
-    def reconnect_bluetooth(self) -> None:
+    def set_bluetooth(self, enabled: bool) -> None:
+        """On: power the radio up and keep reconnecting. Off: disconnect,
+        power the radio down and leave the speaker alone."""
         with self._lock:
-            self._bt_now = True
+            self._bt_enabled = bool(enabled)
         self._wake.set()
 
     # -------------------------------------------------------- worker thread
@@ -117,8 +125,22 @@ class PipeWireOutputs(threading.Thread):
         with self._lock:
             self._sinks = sinks
             preferred = self._preferred
-            bt_now = self._bt_now
-            self._bt_now = False
+            bt_enabled = self._bt_enabled
+
+        now = time.monotonic()
+        if not bt_enabled:
+            # Turn the radio off on the change, and again if the speaker shows up anyway.
+            if self._bt_applied is not False or ("bluetooth" in sinks and now >= self._bt_next_try):
+                self._bt_next_try = now + BT_RETRY_SECONDS
+                self._bluetooth_off()
+                self._bt_applied = False
+            sinks.pop("bluetooth", None)
+            with self._lock:
+                self._sinks = sinks
+        bt_switched_on = bt_enabled and self._bt_applied is not True
+        if bt_switched_on:
+            self._bt_applied = True
+            _run(["bluetoothctl", "power", "on"])
 
         target = None
         if preferred in sinks:
@@ -139,9 +161,8 @@ class PipeWireOutputs(threading.Thread):
             target not in self.priority
             or self.priority.index("bluetooth") < self.priority.index(target)
         )
-        want_bt = "bluetooth" not in sinks and (preferred == "bluetooth" or bt_ranks_higher)
-        now = time.monotonic()
-        if bt_now or (want_bt and now >= self._bt_next_try):
+        want_bt = bt_enabled and "bluetooth" not in sinks and (preferred == "bluetooth" or bt_ranks_higher)
+        if bt_switched_on or (want_bt and now >= self._bt_next_try):
             self._bt_next_try = now + BT_RETRY_SECONDS
             self._connect_bluetooth()
 
@@ -164,6 +185,17 @@ class PipeWireOutputs(threading.Thread):
             if "Connection successful" in out:
                 log.info("bluetooth connected %s", mac)
                 return
+
+    def _bluetooth_off(self) -> None:
+        log.info("bluetooth off: disconnecting and powering the radio down")
+        for mac in self._connected_devices():
+            _run(["bluetoothctl", "disconnect", mac], timeout=10.0)
+        _run(["bluetoothctl", "power", "off"])
+
+    @staticmethod
+    def _connected_devices() -> list[str]:
+        out = _run(["bluetoothctl", "devices", "Connected"])
+        return re.findall(r"Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2})", out, re.I)
 
     @staticmethod
     def _paired_devices() -> list[str]:
