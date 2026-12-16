@@ -1,0 +1,28 @@
+#!/bin/bash
+# Save the jukebox state (JSON on stdin, e.g. the volume) to the boot
+# partition, which stays writable while the SD card is otherwise read-only.
+# Called via sudo by the jukebox user. Writes atomically and syncs.
+set -euo pipefail
+
+DIR=/boot/firmware
+[ -f "$DIR/config.txt" ] || DIR=/boot
+DEST="$DIR/jukebox-state.json"
+TMP="$DEST.tmp"
+
+remounted=0
+if findmnt -no OPTIONS "$DIR" | grep -qE '(^|,)ro(,|$)'; then
+    mount -o remount,rw "$DIR"
+    remounted=1
+fi
+
+head -c 4096 > "$TMP"
+if ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, dict)' "$TMP"; then
+    rm -f "$TMP"
+    echo "invalid state JSON" >&2
+    exit 1
+fi
+sync "$TMP"
+mv -f "$TMP" "$DEST"
+sync
+
+if [ "$remounted" = 1 ]; then mount -o remount,ro "$DIR"; fi

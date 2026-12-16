@@ -1,0 +1,48 @@
+#!/bin/bash
+# Install a jukebox.tar.gz (built by tools/build.py) into /opt/jukebox and
+# (re)start the service. Run as root.
+set -euo pipefail
+
+PKG="${1:?usage: jukebox-install /path/to/jukebox.tar.gz}"
+JB_USER=jukebox
+DEST=/opt/jukebox
+
+if [ "$(id -u)" != 0 ]; then echo "run as root" >&2; exit 1; fi
+if [ "$(findmnt -no FSTYPE /)" = "overlay" ]; then
+    echo "Read-only protection is on; changes would vanish at reboot. Run: sudo jukebox-protect off" >&2
+    exit 1
+fi
+
+STAGE="$(mktemp -d /opt/.jukebox-new.XXXXXX)"
+trap 'rm -rf "$STAGE"' EXIT
+tar -xzf "$PKG" -C "$STAGE" --no-same-owner
+test -f "$STAGE/jukebox/app.py" && test -f "$STAGE/config.toml" || { echo "bad package" >&2; exit 1; }
+chmod -R a+rX "$STAGE"
+
+# swap in atomically-ish: old copy kept until the new one is in place
+rm -rf "$DEST.old"
+[ -d "$DEST" ] && mv "$DEST" "$DEST.old"
+mv "$STAGE" "$DEST"
+trap - EXIT
+rm -rf "$DEST.old"
+
+# user service
+UHOME="$(getent passwd "$JB_USER" | cut -d: -f6)"
+UNIT_DIR="$UHOME/.config/systemd/user"
+mkdir -p "$UNIT_DIR/default.target.wants"
+install -m 0644 "$DEST/pi/jukebox.service" "$UNIT_DIR/jukebox.service"
+ln -sf ../jukebox.service "$UNIT_DIR/default.target.wants/jukebox.service"
+chown -R "$JB_USER:$JB_USER" "$UHOME/.config"
+sync
+
+UID_JB="$(id -u "$JB_USER")"
+as_user() {
+    runuser -u "$JB_USER" -- env XDG_RUNTIME_DIR="/run/user/$UID_JB" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$UID_JB/bus" "$@"
+}
+for _ in $(seq 20); do [ -S "/run/user/$UID_JB/bus" ] && break; sleep 0.5; done
+as_user systemctl --user daemon-reload
+as_user systemctl --user restart jukebox.service
+sleep 3
+as_user systemctl --user --no-pager status jukebox.service | head -n 5 || true
+echo "installed to $DEST"

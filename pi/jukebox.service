@@ -1,0 +1,21 @@
+[Unit]
+Description=Toddler Jukebox
+After=pipewire.service pipewire-pulse.service wireplumber.service
+Wants=pipewire.service pipewire-pulse.service wireplumber.service
+# never give up restarting
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+WorkingDirectory=/opt/jukebox
+ExecStart=/usr/bin/python3 -m jukebox --pi --config /opt/jukebox/config.toml
+Restart=always
+RestartSec=1
+# exit code 99 = parent chose "quit to console": stay stopped until reboot
+RestartPreventExitStatus=99
+WatchdogSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

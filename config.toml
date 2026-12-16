@@ -1,0 +1,69 @@
+# Toddler Jukebox configuration.
+#
+# Paths are relative to the media folder (media/ next to this file).
+# Leave `file` empty to use a generated placeholder tune for that key.
+#
+# Voice intros: drop your recording in media/intros/ named after the key,
+# e.g. media/intros/a.wav or media/intros/7.m4a. Until then, a text-to-speech
+# placeholder built from the title and artist below is used.
+# You can also point at a specific recording with intro = "intros/whatever.mp3".
+
+[songs]
+a = { title = "Aserejé (The Ketchup Song)", artist = "Las Ketchup", file = "songs/asereje.mp3" }
+b = { title = "Better Off Alone", artist = "Alice Deejay", file = "songs/better-off-alone.mp3" }
+c = { title = "Salvation", artist = "The Cranberries", file = "songs/salvation.mp3" }
+d = { title = "Sandstorm", artist = "Darude", file = "songs/sandstorm.mp3" }
+e = { title = "Everytime We Touch", artist = "Cascada", file = "songs/everytime-we-touch.mp3" }
+f = { title = "Fruta Fresca", artist = "Carlos Vives", file = "songs/fruta-fresca.mp3" }
+g = { title = "El Baile del Gorila", artist = "Melody", file = "songs/el-baile-del-gorila.mp3" }
+h = { title = "La Bicicleta", artist = "Carlos Vives and Shakira", file = "songs/la-bicicleta.mp3" }
+i = { title = "Las Diabluras", artist = "Jorge Velosa", file = "songs/las-diabluras.mp3" }
+j = { title = "Julia, Julia, Julia", artist = "Jorge Velosa", file = "songs/julia-julia-julia.mp3" }
+k = { title = "Child of Innocence", artist = "Kansas", file = "songs/child-of-innocence.mp3" }
+l = { title = "Los Pollitos Dicen", artist = "Toy Cantando", file = "songs/los-pollitos-dicen.mp3" }
+m = { title = "De Música Ligera", artist = "Soda Stereo", file = "songs/de-musica-ligera.mp3" }
+n = { title = "La Gallina Mellicera", artist = "Jorge Velosa", file = "songs/la-gallina-mellicera.mp3" }
+o = { title = "Stella Splendens", artist = "Obsequiae", file = "songs/sidhe.mp3" }
+p = { title = "El Payaso Plim Plim", artist = "Plim Plim", file = "songs/el-payaso-plim-plim.mp3" }
+q = { title = "La Cucharita", artist = "Jorge Velosa", file = "songs/la-cucharita.mp3" }
+r = { title = "Rin Rin Renacuajo", artist = "Toy Cantando", file = "songs/rin-rin-renacuajo.mp3" }
+s = { title = "Stereo Love", artist = "Edward Maya and Vika Jigulina", file = "songs/stereo-love.mp3" }
+t = { title = "Tren al Sur", artist = "Los Prisioneros", file = "songs/tren-al-sur.mp3" }
+u = { title = "La Pollera Colorá", artist = "Pedro Salcedo", file = "songs/la-pollera-colora.mp3" }
+v = { title = "Me Voy", artist = "Julieta Venegas", file = "songs/me-voy.mp3" }
+w = { title = "Wait for Sleep", artist = "Dream Theater", file = "songs/wait-for-sleep.mp3" }
+x = { title = "Existence", artist = "Aghora", file = "songs/existence.mp3" }
+y = { title = "Textures", artist = "Cynic", file = "songs/textures.mp3" }
+z = { title = "La Piragua", artist = "Gabriel Romero", file = "songs/la-piragua.mp3" }
+0 = { title = "Waka Waka", artist = "Shakira", file = "songs/waka-waka.mp3" }
+1 = { title = "Ode to Joy", artist = "Beethoven", file = "songs/ode-to-joy.mp3" }
+2 = { title = "Clair de Lune", artist = "Debussy", file = "songs/clair-de-lune.mp3" }
+3 = { title = "Rêverie", artist = "Debussy", file = "songs/reverie.mp3" }
+4 = { title = "Spring, from The Four Seasons", artist = "Vivaldi", file = "songs/primavera.mp3" }
+5 = { title = "Mandolin Concerto", artist = "Vivaldi", file = "songs/mandolin-concerto.mp3" }
+6 = { title = "Air on the G String", artist = "Bach", file = "songs/air-on-the-g-string.mp3" }
+7 = { title = "Cello Suite Number 1, Prelude", artist = "Bach", file = "songs/cello-suite-1-prelude.mp3" }
+8 = { title = "Prelude in C Major", artist = "Bach", file = "songs/prelude-in-c.mp3" }
+9 = { title = "Jesu, Joy of Man's Desiring", artist = "Bach", file = "songs/jesu-joy.mp3" }
+
+[player]
+switch_cooldown = 1.5     # seconds a new song/shuffle press is ignored after a switch
+space_cooldown = 0.5      # seconds between pause toggles
+intro_gap = 0.4           # silence between the voice intro and the song
+shuffle_gap = 1.0         # silence between shuffled songs
+stale_key_seconds = 5.0   # a key held longer than this (toy resting on it) stops blocking other keys
+fade_ms = 150             # fade-out when a song is interrupted
+
+[volume]
+max_percent = 80          # hard ceiling (player volume %). Level 10 = this.
+default_level = 6         # 1..10, used until changed in parent mode
+
+[parent]
+combo = ["ctrl", "alt", "p"]   # hold exactly these keys...
+hold_seconds = 3.0             # ...this long to enter/leave parent mode
+timeout_seconds = 60.0         # back to kid mode after this long without a key
+confirm_seconds = 5.0          # window for the second press of S / R / Q
+
+[audio]
+output_priority = ["bluetooth", "usb", "jack"]
+bluetooth_mac = ""        # optional; if empty, every paired device is tried

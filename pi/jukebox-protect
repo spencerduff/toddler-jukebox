@@ -1,0 +1,40 @@
+#!/bin/bash
+# Read-only SD card protection (Raspberry Pi OS overlay file system).
+#   jukebox-protect status   -> "on" or "off" (what is active right now)
+#   jukebox-protect on       -> enable and reboot
+#   jukebox-protect off      -> disable and reboot (to install updates / pair Bluetooth)
+set -euo pipefail
+
+active() { [ "$(findmnt -no FSTYPE /)" = "overlay" ]; }
+
+reboot_soon() {
+    sync
+    # detach so the ssh session that ran us can exit cleanly first
+    nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &
+}
+
+case "${1:-status}" in
+status)
+    if active; then echo on; else echo off; fi
+    ;;
+on)
+    [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+    if active; then echo "already on"; exit 0; fi
+    raspi-config nonint do_overlayfs 0
+    # keep /boot/firmware writable so the volume setting can be saved
+    sed -i -E 's#^(\S+\s+/boot(/firmware)?\s+\S+\s+)defaults,ro#\1defaults#' /etc/fstab
+    echo "protection enabled; rebooting"
+    reboot_soon
+    ;;
+off)
+    [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+    if ! active; then echo "already off"; exit 0; fi
+    raspi-config nonint do_overlayfs 1
+    echo "protection disabled; rebooting"
+    reboot_soon
+    ;;
+*)
+    echo "usage: jukebox-protect status|on|off" >&2
+    exit 2
+    ;;
+esac
